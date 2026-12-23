@@ -1,5 +1,5 @@
 {
-  "name": "my-links",
+  "name": "about",
   "compatibility_date": "2026-12-23",
   "assets": { "directory": "./dist" },
   // Attach the site to the custom domain on deploy (the zone must be on this Cloudflare account)
