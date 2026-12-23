@@ -78,6 +78,10 @@ const ariaAttrs = (value: Localized) =>
 const title = site.title as Localized;
 const titleAttrs = Object.fromEntries(LANGS.map((lang) => [`data-title-${lang}`, pick(title, lang)]));
 
+// Link preview card (Messenger, LINE, Facebook, X...); crawlers need absolute URLs.
+const pageUrl = new URL('/', Astro.site).href;
+const previewImage = new URL('/og.png', Astro.site).href;
+
 const shareLabel = (site.contact as { id: string; label?: Localized }[]).find((c) => c.id === 'share')?.label ?? {};
 
 const buttonClass =
@@ -94,6 +98,16 @@ const buttonClass =
     <link rel="icon" type="image/png" sizes="64x64" href={favicon.src} />
     <link rel="apple-touch-icon" href={touchIcon.src} />
     <meta name="description" content={pick(me.bio, DEFAULT_LANG)} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={pageUrl} />
+    <meta property="og:title" content={pick(title, DEFAULT_LANG)} />
+    <meta property="og:description" content={pick(me.bio, DEFAULT_LANG)} />
+    <meta property="og:image" content={previewImage} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={pick(name, DEFAULT_LANG)} />
+    <meta name="twitter:card" content="summary_large_image" />
     <script is:inline set:html={bootScript} />
   </head>
   <body class="m-0">
