@@ -78,6 +78,8 @@ const ariaAttrs = (value: Localized) =>
 const title = site.title as Localized;
 const titleAttrs = Object.fromEntries(LANGS.map((lang) => [`data-title-${lang}`, pick(title, lang)]));
 
+const shareLabel = (site.contact as { id: string; label?: Localized }[]).find((c) => c.id === 'share')?.label ?? {};
+
 const buttonClass =
   'flex min-h-[50px] w-full items-center justify-between gap-4 bg-button px-button py-[10px] text-right text-body leading-normal text-ink [overflow-wrap:anywhere]';
 ---
@@ -289,6 +291,38 @@ const buttonClass =
         }
       </div>
       <script is:inline set:html={`(${applyOrder})();`} />
+
+      <!-- Share sheet: fallback for browsers without a native share sheet (share.ts) -->
+      <div id="share-backdrop" hidden class="fixed inset-0 z-40 bg-ink/60"></div>
+      <div
+        id="share-menu"
+        role="menu"
+        aria-label={pick(shareLabel, DEFAULT_LANG)}
+        {...ariaAttrs(shareLabel)}
+        hidden
+        class="page-col fixed inset-x-0 bottom-0 z-40 flex flex-col bg-button pt-2 pb-[max(8px,env(safe-area-inset-bottom))] text-body leading-normal text-ink shadow-lg"
+      >
+        {
+          (site.share as { id: string; name?: string; label?: Localized }[]).map((target) =>
+            target.id === 'copy' ? (
+              <button type="button" role="menuitem" data-share-copy class="flex min-h-12 items-center px-5 text-left">
+                <T value={target.label!} />
+              </button>
+            ) : (
+              <a
+                role="menuitem"
+                data-share-target={target.id}
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="flex min-h-12 items-center px-5"
+              >
+                {target.label ? <T value={target.label} /> : target.name}
+              </a>
+            ),
+          )
+        }
+      </div>
 
     </main>
 

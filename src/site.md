@@ -35,6 +35,22 @@ contact:
   - id: share
     label: { en: Share my profile, th: แชร์โปรไฟล์, zh: 分享我的主页 }
 
+# Share sheet, shown when the browser has no share sheet of its own.
+# Order here is the order on screen; brand names stay the same in every language.
+share:
+  - id: line
+    name: LINE
+  - id: facebook
+    name: Facebook
+  - id: x
+    name: X
+  - id: whatsapp
+    name: WhatsApp
+  - id: email
+    label: { en: Email, th: อีเมล, zh: 电子邮件 }
+  - id: copy
+    label: { en: Copy link, th: คัดลอกลิงก์, zh: 复制链接 }
+
 # Accessible names for the icon-only social buttons
 social:
   instagram: Instagram
