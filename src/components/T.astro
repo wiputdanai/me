@@ -1,0 +1,15 @@
+---
+/**
+ * Localized text. Renders one span per language; CSS shows only the one that
+ * matches <html data-lang>, so switching language needs no re-render and the
+ * right text is already there at first paint.
+ */
+import { LANGS, langTag, pick, type Localized } from '../lib/i18n';
+
+interface Props {
+  value: Localized | string | null | undefined;
+}
+const { value } = Astro.props;
+---
+
+{LANGS.map((lang) => <span data-l={lang} lang={langTag(lang)}>{pick(value, lang)}</span>)}

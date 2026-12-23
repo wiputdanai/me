@@ -1,0 +1,329 @@
+---
+import '../styles/global.css';
+import { Image, getImage } from 'astro:assets';
+import { frontmatter as me } from '../../me.md';
+import { frontmatter as site } from '../site.md';
+import T from '../components/T.astro';
+import { DEFAULT_LANG, LANGS, langTag, pick, type Localized } from '../lib/i18n';
+import { vcardFile } from '../lib/vcard';
+import { bootLanguage } from '../scripts/language';
+import { applyOrder, bootSource } from '../scripts/source';
+import { bootMotion } from '../scripts/animate';
+
+import heroPhoto from '../assets/hero-photo.png';
+import heroMask from '../assets/hero-mask.svg';
+import signatureLargeRaw from '../assets/signature-large.svg?raw';
+import { buildSignatureSvg } from '../lib/signature';
+import signatureSmall from '../assets/signature-small.svg';
+import siteIcon from '../assets/icon.png';
+
+// Tab icon and home-screen icon, resized from src/assets/icon.png at build time
+const favicon = await getImage({ src: siteIcon, width: 64, height: 64, format: 'png' });
+const touchIcon = await getImage({ src: siteIcon, width: 180, height: 180, format: 'png' });
+
+const icons = Object.fromEntries(
+  Object.entries(
+    import.meta.glob<{ default: ImageMetadata }>('../assets/icons/*.svg', { eager: true }),
+  ).map(([path, mod]) => [path.split('/').pop()!.replace('.svg', ''), mod.default]),
+) as Record<string, ImageMetadata>;
+
+const name = me.name as Localized;
+const phone = String(me.phone ?? '').trim();
+const email = String(me.email ?? '').trim();
+const website = me.links?.website ? String(me.links.website) : '';
+
+// A link with `label` is a text button; one with only `name` is a logo button.
+const links = (site.links as { id: string; label?: Localized; name?: string }[])
+  .filter((link) => me.links?.[link.id])
+  .map((link) => ({ ...link, href: String(me.links[link.id]) }));
+
+// Social buttons follow the order in me.md; an empty value hides the button.
+const social = Object.entries((me.social ?? {}) as Record<string, string | null>)
+  .filter(([, href]) => href)
+  .map(([id, href]) => ({ id, href: String(href), label: String(site.social?.[id] ?? id) }));
+
+const socialBg: Record<string, string> = {
+  instagram: 'bg-instagram',
+  x: 'bg-x',
+  youtube: 'bg-youtube',
+  threads: 'bg-threads',
+  linkedin: 'bg-linkedin',
+  github: 'bg-github',
+};
+
+// Brand colours for logo-only link buttons
+const linkBg: Record<string, string> = {
+  crewt: 'bg-crewt',
+};
+
+type ContactItem = { id: string; label?: Localized };
+const contact = (site.contact as ContactItem[]).filter(
+  (item) => (item.id !== 'phone' || phone) && (item.id !== 'email' || email),
+);
+
+// Server-rendered order (used when JavaScript is off); links always first.
+const FIRST = 'links';
+const defaultOrder: string[] = [FIRST, ...(site.order.default as string[]).filter((s) => s !== FIRST)];
+
+// Code that must run before first paint, inlined into <head>.
+const json = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
+const bootScript = [
+  `(${bootLanguage})(${json({ langs: LANGS, fallback: DEFAULT_LANG })});`,
+  `(${bootSource})(${json({ order: site.order, first: FIRST })});`,
+  `(${bootMotion})();`,
+].join('\n');
+
+const ariaAttrs = (value: Localized) =>
+  Object.fromEntries(LANGS.map((lang) => [`data-aria-${lang}`, pick(value, lang)]));
+const title = site.title as Localized;
+const titleAttrs = Object.fromEntries(LANGS.map((lang) => [`data-title-${lang}`, pick(title, lang)]));
+
+const buttonClass =
+  'flex min-h-[50px] w-full items-center justify-between gap-4 bg-button px-button py-[10px] text-right text-body leading-normal text-ink [overflow-wrap:anywhere]';
+---
+
+<!doctype html>
+<html lang={langTag(DEFAULT_LANG)} data-lang={DEFAULT_LANG}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#74070d" />
+    <title {...titleAttrs}>{pick(title, DEFAULT_LANG)}</title>
+    <link rel="icon" type="image/png" sizes="64x64" href={favicon.src} />
+    <link rel="apple-touch-icon" href={touchIcon.src} />
+    <meta name="description" content={pick(me.bio, DEFAULT_LANG)} />
+    <script is:inline set:html={bootScript} />
+  </head>
+  <body class="m-0">
+    <!-- Loader: the signature writing and erasing itself until assets have
+         loaded (animate.ts). Visual only; the page underneath stays readable. -->
+    <div id="loader" aria-hidden="true" class="fixed inset-0 z-50 items-center justify-center bg-page">
+      <Fragment
+        set:html={buildSignatureSvg(signatureLargeRaw, {
+          id: 'loader-signature',
+          className: 'h-auto w-[min(70vw,300px)]',
+          strokeWidth: 10,
+        })}
+      />
+    </div>
+
+    <header
+      id="site-header"
+      class="pointer-events-none fixed inset-x-0 top-0 z-20 pt-[max(20px,calc(env(safe-area-inset-top)+8px))] pb-3"
+    >
+      <!-- Backdrop spans the screen; contents stay aligned with the page column -->
+      <div class="relative mx-auto flex h-[33px] w-[calc(100%-40px)] max-w-[calc(var(--col)-40px)] items-center justify-center">
+        <img
+          id="header-signature"
+          src={signatureSmall.src}
+          width={182}
+          height={33}
+          alt=""
+        />
+        <button
+          id="language-button"
+          type="button"
+          aria-haspopup="menu"
+          aria-expanded="false"
+          aria-controls="language-menu"
+          aria-label={pick(site.ui.language, DEFAULT_LANG)}
+          {...ariaAttrs(site.ui.language)}
+          class="pointer-events-auto absolute top-0 right-0 flex size-[33px] items-center justify-center bg-page p-1 text-light"
+        >
+          <!-- The Figma icon, used as a mask so its colour can follow the header state -->
+          <span
+            class="block size-5 bg-current"
+            style={`mask:url("${icons.language.src}") center/contain no-repeat;-webkit-mask:url("${icons.language.src}") center/contain no-repeat`}
+            aria-hidden="true"
+          ></span>
+        </button>
+        <div
+          id="language-menu"
+          role="menu"
+          aria-labelledby="language-button"
+          hidden
+          class="pointer-events-auto absolute top-[41px] right-0 flex min-w-[140px] origin-top-right flex-col bg-button py-1 text-[0.875rem] leading-normal text-ink shadow-lg"
+        >
+          {
+            LANGS.map((lang) => (
+              <button
+                type="button"
+                role="menuitemradio"
+                aria-checked={lang === DEFAULT_LANG ? 'true' : 'false'}
+                data-lang-option={lang}
+                lang={langTag(lang)}
+                class="flex min-h-10 items-center justify-between gap-4 px-4 text-left aria-checked:bg-page aria-checked:text-light"
+              >
+                {site.languages[lang]}
+              </button>
+            ))
+          }
+        </div>
+      </div>
+    </header>
+
+    <!-- Column: fills phones, widens on tall wide screens (see --col) -->
+    <main class="page-col">
+      <section
+        id="hero"
+        class="relative flex min-h-svh flex-col justify-end px-5 pt-[calc(max(20px,env(safe-area-inset-top)+8px)+80px)]"
+      >
+        <div
+          class="absolute inset-x-0 top-0 bottom-[115px] overflow-hidden [container-type:size]"
+          style={`mask-image:url("${heroMask.src}");-webkit-mask-image:url("${heroMask.src}");mask-size:100% 100%;-webkit-mask-size:100% 100%;mask-repeat:no-repeat;-webkit-mask-repeat:no-repeat`}
+          aria-hidden="true"
+        >
+          <Image
+            src={heroPhoto}
+            width={2400}
+            alt=""
+            widths={[960, 1440, 1920, 2400]}
+            sizes="min(200vw, 1200px)"
+            loading="eager"
+            fetchpriority="high"
+            class="absolute top-0 left-1/2 h-auto w-[max(200cqw,81cqh)] max-w-none -translate-x-[48.16%] -translate-y-[6.99%]"
+          />
+        </div>
+
+        <div class="relative flex flex-col items-center text-center">
+          <Fragment
+            set:html={buildSignatureSvg(signatureLargeRaw, {
+              id: 'hero-signature',
+              className: 'h-auto w-full',
+              strokeWidth: 10,
+            })}
+          />
+          <p class="mt-[21px] text-body leading-normal text-light"><T value={me.bio} /></p>
+          <h1 class="mt-[19px] text-body leading-normal font-normal text-light"><T value={name} /></h1>
+          <div class="mt-[10px] flex min-h-[40px] items-center justify-center gap-[10px] opacity-70" aria-hidden="true">
+            <img id="swipe-arrow" src={icons.swipe.src} width={20} height={20} alt="" />
+            <span class="text-small leading-normal text-light"><T value={site.ui.swipe} /></span>
+          </div>
+        </div>
+      </section>
+
+      <div id="sections" class="flex flex-col">
+        {
+          defaultOrder.map((section) => {
+            if (section === 'links')
+              return (
+                <section data-section="links" class="flex flex-col gap-[10px] p-5">
+                  {links.map((link) =>
+                    link.label ? (
+                      <a href={link.href} data-press class={buttonClass}>
+                        <img src={icons[link.id].src} width={24} height={24} alt="" />
+                        <span>
+                          <T value={link.label} />
+                        </span>
+                      </a>
+                    ) : (
+                      <a
+                        href={link.href}
+                        data-press
+                        aria-label={link.name ?? link.id}
+                        class={`flex min-h-[50px] w-full items-center justify-center p-[10px] ${linkBg[link.id] ?? 'bg-button'}`}
+                      >
+                        <img src={icons[link.id].src} width={24} height={24} alt="" />
+                      </a>
+                    ),
+                  )}
+                </section>
+              );
+            if (section === 'social')
+              return (
+                <section data-section="social" class="flex flex-col gap-[10px] p-5">
+                  {social.map((item) => (
+                    <a
+                      href={item.href}
+                      data-social={item.id}
+                      data-press
+                      aria-label={item.label}
+                      class={`flex min-h-[50px] w-full items-center justify-center p-[10px] ${socialBg[item.id] ?? 'bg-black'}`}
+                    >
+                      <img src={icons[item.id].src} width={24} height={24} alt="" />
+                    </a>
+                  ))}
+                </section>
+              );
+            if (section === 'contact')
+              return (
+                <section data-section="contact" class="flex flex-col gap-[10px] p-5">
+                  {contact.map((item) => {
+                    const icon = <img src={icons[item.id].src} width={24} height={24} alt="" />;
+                    if (item.id === 'vcard')
+                      return (
+                        <a href={`/${vcardFile}`} download={vcardFile} data-press class={buttonClass}>
+                          {icon}
+                          <span>
+                            <T value={item.label} />
+                          </span>
+                        </a>
+                      );
+                    if (item.id === 'phone')
+                      return (
+                        <a href={`tel:${phone.replace(/\s+/g, '')}`} data-press class={buttonClass}>
+                          {icon}
+                          <span>{phone}</span>
+                        </a>
+                      );
+                    if (item.id === 'email')
+                      return (
+                        <a href={`mailto:${email}`} data-press class={buttonClass}>
+                          {icon}
+                          <span>{email}</span>
+                        </a>
+                      );
+                    return (
+                      <button type="button" data-action={item.id} data-press class={buttonClass}>
+                        {icon}
+                        <span>
+                          <T value={item.label} />
+                        </span>
+                      </button>
+                    );
+                  })}
+                </section>
+              );
+            return null;
+          })
+        }
+      </div>
+      <script is:inline set:html={`(${applyOrder})();`} />
+
+    </main>
+
+    <footer
+      class="page-col flex min-h-[100px] flex-col items-center justify-center gap-[10px] px-5 py-5 text-center leading-normal text-light opacity-70"
+    >
+      {
+        website && (
+          <a href={website} class="text-small underline">
+            <T value={site.ui.website} />
+          </a>
+        )
+      }
+      <p class="text-small"><T value={name} /> © 2027</p>
+    </footer>
+
+    <div
+      id="toast"
+      role="status"
+      aria-live="polite"
+      class="pointer-events-none fixed bottom-[max(24px,calc(env(safe-area-inset-bottom)+16px))] left-1/2 z-30 -translate-x-1/2 bg-button px-4 py-3 text-[0.875rem] leading-normal whitespace-nowrap text-ink empty:hidden"
+    >
+    </div>
+    <template id="toast-text"><T value={site.ui.copied} /></template>
+
+    <script>
+      import { initLanguageMenu } from '../scripts/language';
+      import { initHeader } from '../scripts/header';
+      import { initShare } from '../scripts/share';
+      import { initAnimations } from '../scripts/animate';
+
+      initLanguageMenu();
+      initHeader();
+      initShare();
+      initAnimations();
+    </script>
+  </body>
+</html>
