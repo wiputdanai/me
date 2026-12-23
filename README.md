@@ -1,7 +1,5 @@
 ![about](github/banner.png)
 
-# about
-
 A **single-page link-in-bio site** for [about.wiputdanai.com](https://about.wiputdanai.com), built with **Astro**, **Tailwind CSS** and **Motion**, and served from **Cloudflare Workers**.
 
 The page knows where you came from: open it from LinkedIn and the links come first, open it from Instagram and the Instagram button steps aside. It speaks **English**, **Thai** and **Chinese**, and everything you read on it lives in two Markdown files.
