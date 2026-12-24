@@ -9,6 +9,7 @@ import { vcardFile } from '../lib/vcard';
 import { bootLanguage } from '../scripts/language';
 import { applyOrder, bootSource } from '../scripts/source';
 import { bootMotion } from '../scripts/animate';
+import { bootBleed } from '../scripts/bleed';
 
 import heroPhoto from '../assets/hero-photo.png';
 import heroMask from '../assets/hero-mask.svg';
@@ -118,16 +119,26 @@ const buttonClass =
         set:html={buildSignatureSvg(signatureLargeRaw, {
           id: 'loader-signature',
           className: 'h-auto w-[min(70vw,300px)]',
-          strokeWidth: 10,
         })}
       />
     </div>
 
+    <!-- Header backdrop, separate from the header: iOS Safari puts a flat colour
+         behind the status bar whenever something fixed touches the top edge, even
+         if transparent. So the header itself starts below the edge, and only this
+         backdrop touches it, while shown. -->
+    <div
+      id="header-backdrop"
+      aria-hidden="true"
+      class="pointer-events-none fixed inset-x-0 top-0 z-10 h-[calc(max(20px,calc(env(safe-area-inset-top)+8px))+33px+12px)] bg-ink"
+    >
+    </div>
+
     <header
       id="site-header"
-      class="pointer-events-none fixed inset-x-0 top-0 z-20 pt-[max(20px,calc(env(safe-area-inset-top)+8px))] pb-3"
+      class="pointer-events-none fixed inset-x-0 top-[max(20px,calc(env(safe-area-inset-top)+8px))] z-20 pb-3"
     >
-      <!-- Backdrop spans the screen; contents stay aligned with the page column -->
+      <!-- Contents stay aligned with the page column; the backdrop spans the screen -->
       <div class="relative mx-auto flex h-[33px] w-[calc(100%-40px)] max-w-[calc(var(--col)-40px)] items-center justify-center">
         <img
           id="header-signature"
@@ -182,7 +193,7 @@ const buttonClass =
     <main class="page-col">
       <section
         id="hero"
-        class="relative flex min-h-svh flex-col justify-end px-5 pt-[calc(max(20px,env(safe-area-inset-top)+8px)+80px)]"
+        class="relative flex min-h-[calc(100svh+var(--bleed))] flex-col justify-end px-5 pt-[calc(max(20px,env(safe-area-inset-top)+8px)+80px)]"
       >
         <div
           class="absolute inset-x-0 top-0 bottom-[115px] overflow-hidden [container-type:size]"
@@ -197,7 +208,7 @@ const buttonClass =
             sizes="min(200vw, 1200px)"
             loading="eager"
             fetchpriority="high"
-            class="absolute top-0 left-1/2 h-auto w-[max(200cqw,81cqh)] max-w-none -translate-x-[48.16%] -translate-y-[6.99%]"
+            class="absolute top-0 left-1/2 h-auto w-[max(200cqw,81cqh)] max-w-none -translate-x-[48.16%] translate-y-[calc(var(--bleed)-6.99%)]"
           />
         </div>
 
@@ -206,7 +217,6 @@ const buttonClass =
             set:html={buildSignatureSvg(signatureLargeRaw, {
               id: 'hero-signature',
               className: 'h-auto w-full',
-              strokeWidth: 10,
             })}
           />
           <p class="mt-[21px] text-body leading-normal text-light"><T value={me.bio} /></p>
@@ -304,6 +314,7 @@ const buttonClass =
           })
         }
       </div>
+      <script is:inline set:html={`(${bootBleed})();`} />
       <script is:inline set:html={`(${applyOrder})();`} />
 
       <!-- Share sheet: fallback for browsers without a native share sheet (share.ts) -->
@@ -341,7 +352,7 @@ const buttonClass =
     </main>
 
     <footer
-      class="page-col flex min-h-[100px] flex-col items-center justify-center gap-[10px] px-5 py-5 text-center leading-normal text-light opacity-70"
+      class="page-col flex min-h-[100px] flex-col items-center justify-center gap-[10px] px-5 pt-5 pb-[calc(20px+env(safe-area-inset-bottom))] text-center leading-normal text-light opacity-70"
     >
       {
         website && (
@@ -367,11 +378,13 @@ const buttonClass =
       import { initHeader } from '../scripts/header';
       import { initShare } from '../scripts/share';
       import { initAnimations } from '../scripts/animate';
+      import { initProtection } from '../scripts/protect';
 
       initLanguageMenu();
       initHeader();
       initShare();
       initAnimations();
+      initProtection();
     </script>
   </body>
 </html>

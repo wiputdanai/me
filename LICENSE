@@ -28,7 +28,7 @@ The MIT License above covers the source code only. It does not cover:
 
 - the photo (src/assets/hero-photo.png)
 - the signature (src/assets/signature-large.svg, src/assets/signature-small.svg)
-- the banner (github/banner.png)
+- the banners (github/banner.png and public/og.png)
 - the name, bio and contact details in me.md and src/site.md
 
 These are Copyright (c) 2026 Wiputdanai Pinkaew, all rights reserved. They may

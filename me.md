@@ -8,9 +8,9 @@ phone: "+66 819135748"
 email: me@wiputdanai.com
 
 bio:
-  en: I don't always feel ready. But I start anyway, from wherever I am, and I hope what I make feels a little like home.
-  th: บางทีเราก็ไม่ได้รู้สึกพร้อม แต่ก็ลองเริ่มจากตรงที่เราอยู่ แล้วหวังว่าสิ่งที่ทำยังมีความเป็นเราอยู่ในนั้น
-  zh: 我不一定每次都准备好了，但还是会从现在的地方开始。希望我做的东西，能带一点家的感觉。
+  en: Life appears to me too short to be spent in nursing animosity or registering wrongs.
+  th: ชีวิตดูจะสั้นเกินกว่าที่จะให้เวลากับความเป็นศัตรูหรือสะสมสิ่งผิดต่าง ๆ
+  zh: 生命于我而言太短暂了，不应耗费在怀恨记仇或斤斤计较上。
 
 # Full links
 social:

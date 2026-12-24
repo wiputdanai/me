@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Single-page link-in-bio site for about.wiputdanai.com. Astro (static output, no adapter) + Tailwind CSS 4 + Motion, served from `./dist` as Cloudflare Workers static assets (`wrangler.jsonc`, custom domain attached on deploy).
+Single-page link-in-bio site for me.wiputdanai.com. Astro (static output, no adapter) + Tailwind CSS 4 + Motion, served from `./dist` as Cloudflare Workers static assets (`wrangler.jsonc`, custom domain attached on deploy).
 
 ## Commands
 
@@ -34,11 +34,15 @@ Components must not hardcode visible text, personal info or URLs: add them to th
 
 **Traffic-source ordering** (`src/scripts/source.ts`): referrer hostname (exact or subdomain match) and in-app user-agent tokens (Threads checked before Instagram) pick a source; `?from=` overrides; the result persists in `sessionStorage`. Injected CSS sets section order and hides the visitor's own social button, then the DOM is reordered so tab order matches.
 
-**Signature animation.** `src/lib/signature.ts` turns the Figma signature SVG into an inline SVG whose artwork is masked by `.sig-trace` outline strokes (each closed outline rotated to start at its leftmost vertex). `src/scripts/animate.ts` drives all strokes from one eased progress value using real path lengths. The same writer powers the loader (`#loader`, writes/erases until assets load) and the hero signature.
+**Signature animation.** `src/lib/signature.ts` turns the Figma signature SVG into an inline SVG whose artwork (`.sig-ink`) is masked by one hand-drawn pen stroke (`.sig-pen`, borrowed from the coming soon page and scaled to fit); if the artwork changes shape, that path must be redrawn. `src/scripts/animate.ts` animates the stroke's dash offset and drops the mask once written. The same writer powers the loader (`#loader`, writes/erases until assets load) and the hero signature.
 
-**Loading and animation flow** (`animate.ts`): `bootMotion` adds `anim` + `loading` to `<html>` (skipped for reduced motion) with a 3s safety timer that removes them if the module never starts. If assets are ready within `LOADER_DELAY_MS` there is no visible loader and the hero signature writes itself; otherwise the loader animates until load (capped at `MAX_LOADING_MS`) and the hero is shown already drawn. CSS hides `.sig-trace` and section children while `html.anim` is set, so content must never depend on JS to become visible beyond these timers.
+**Loading and animation flow** (`animate.ts`): `bootMotion` adds `anim` + `loading` to `<html>` (skipped for reduced motion) with a 3s safety timer that removes them if the module never starts. If assets are ready within `LOADER_DELAY_MS` there is no visible loader and the hero signature writes itself; otherwise the loader animates until load (capped at `MAX_LOADING_MS`) and the hero is shown already drawn. CSS hides the signature (`.sig-pen` undrawn) and section children while `html.anim` is set, so content must never depend on JS to become visible beyond these timers.
 
-**Header** (`src/scripts/header.ts`): an IntersectionObserver on `#hero-signature` toggles `html.show-header` when the signature reaches the fixed header.
+**Header** (`src/scripts/header.ts`): an IntersectionObserver on `#hero-signature` toggles `html.show-header` when the signature reaches the fixed header. The black `#header-backdrop` is a separate element on purpose: iOS Safari puts a flat colour behind the status bar whenever anything fixed touches the top edge, so nothing else fixed may sit at `top: 0`.
+
+**Photo behind the iPhone status bar** (`src/scripts/bleed.ts`, inlined like the boot scripts): Safari only shows content there once the page is scrolled, so on iOS the hero has an extra `--bleed` strip of photo on top and the page opens scrolled past it. Test changes in the iOS Simulator; desktop browsers don't reproduce this.
+
+**Protection** (`src/scripts/protect.ts` plus the "Protection" block in `global.css`): right-click, long-press menus, text selection and image dragging are disabled across the page at the owner's request.
 
 **Responsive column.** The page is one column sized by `--col` in `global.css` (fills phones up to 480px, widens with height to 600px on tablets). Body and small text use the `text-body` / `text-small` utilities, which scale with the column (`cqw`) and keep rem minimums.
 
@@ -57,4 +61,4 @@ Cloudflare Workers Builds from GitHub: build command `npx astro build`, deploy c
 
 ## Licensing
 
-Code is MIT. The photo, signature SVGs, `github/banner.png` and personal details in `me.md` / `src/site.md` are all rights reserved (see `LICENSE`).
+Code is MIT. The photo, signature SVGs, `github/banner.png`, `public/og.png` and personal details in `me.md` / `src/site.md` are all rights reserved (see `LICENSE`).

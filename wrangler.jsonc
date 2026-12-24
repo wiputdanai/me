@@ -1,7 +1,7 @@
 {
-  "name": "about",
+  "name": "me",
   "compatibility_date": "2026-12-23",
   "assets": { "directory": "./dist" },
   // Attach the site to the custom domain on deploy (the zone must be on this Cloudflare account)
-  "routes": [{ "pattern": "about.wiputdanai.com", "custom_domain": true }]
+  "routes": [{ "pattern": "me.wiputdanai.com", "custom_domain": true }]
 }

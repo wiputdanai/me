@@ -103,13 +103,22 @@ function startPageAnimations(loaderShown: boolean): void {
   if (hero) {
     const writer = signatureWriter(hero);
     if (loaderShown) writer.show();
-    else void writer.write(2, 0.15);
+    else void writer.write(2.3, 0.15);
   }
 
-  // Swipe arrow: gentle bounce, three times (under 5s, so it needs no pause control: WCAG 2.2.2)
+  // Swipe arrow: bounces whenever it is on screen, and rests while scrolled away
   const arrow = document.getElementById('swipe-arrow');
   if (arrow) {
-    animate(arrow, { y: [0, 4, 0] }, { duration: 1.6, ease: 'easeInOut', repeat: 2, delay: 1 });
+    let delay = loaderShown ? 0.6 : 1; // first time only: let the signature get going
+    inView(arrow, () => {
+      const bounce = animate(
+        arrow,
+        { y: [0, 8, 0] },
+        { duration: 1.2, ease: 'easeInOut', repeat: Infinity, repeatDelay: 0.4, delay },
+      );
+      delay = 0.2;
+      return () => bounce.cancel();
+    });
   }
 
   // Buttons: staggered fade-up as each section enters the screen
@@ -133,59 +142,38 @@ function startPageAnimations(loaderShown: boolean): void {
 
 /* --------------------------------------------------------------- signature */
 
+/** The pen's pace: a soft start, quick through the middle, a long slow finish. */
+const PEN_EASE = [0.45, 0.05, 0.3, 1] as const;
+
 /**
- * Writes and erases a signature built by src/lib/signature.ts. Each mask
- * stroke follows a shape's outline, which runs out along one edge and back
- * along the other, so the ink is fully revealed about halfway through each
- * stroke: the next stroke starts at that point to keep the pen moving.
- *
- * One eased progress value (ease-in-out) drives every stroke, so the pen starts
- * slowly, speeds up through the middle and slows into the final dot, without
- * stuttering at each letter. Erasing plays the same pen backwards.
+ * Writes and erases a signature built by src/lib/signature.ts, by drawing the
+ * single pen stroke in its mask. Progress is 0 (blank) to 100 (written), the
+ * stroke's pathLength. Erasing plays the same pen backwards.
  */
 function signatureWriter(svg: HTMLElement) {
-  const traces = [...svg.querySelectorAll<SVGPathElement>('.sig-trace')];
+  const pen = svg.querySelector<SVGPathElement>('.sig-pen');
+  const ink = svg.querySelector('.sig-ink');
 
-  // Lay the strokes out on a shared timeline measured in pen distance
-  let cursor = 0;
-  const plan = traces.map((path) => {
-    const length = path.getTotalLength();
-    const from = path.hasAttribute('data-rev') ? -length : length;
-    // Real lengths (not pathLength="1"), so dash maths stays precise and no
-    // slivers show at sharp corners ahead of the pen.
-    path.style.strokeDasharray = `${length} ${length + 1}`;
-    path.style.strokeDashoffset = String(from);
-    const step = { path, from, start: cursor, length };
-    cursor += length / 2;
-    return step;
-  });
-  const end = plan.length ? cursor + plan[plan.length - 1].length / 2 : 0;
-
-  const draw = (pen: number) => {
-    for (const { path, from, start, length } of plan) {
-      const t = Math.min(Math.max((pen - start) / length, 0), 1);
-      path.style.opacity = t > 0 ? '1' : '0';
-      path.style.strokeDashoffset = String(from * (1 - t));
-    }
+  // 101, not 100: keeps the tip of the pen from showing before it starts
+  const draw = (progress: number) => {
+    ink?.classList.remove('is-written');
+    if (pen) pen.style.strokeDashoffset = String(101 * (1 - progress / 100));
   };
 
-  // A long outline can still be on its (invisible) return edge when the pen
-  // reaches the end dot: finish every stroke fully.
+  // The mask is only needed while the pen moves: drop it to show the exact artwork
   const show = () => {
-    for (const { path } of plan) {
-      path.style.opacity = '1';
-      path.style.strokeDashoffset = '0';
-    }
+    draw(100);
+    ink?.classList.add('is-written');
   };
 
   return {
     show,
     async write(duration: number, delay = 0) {
-      await animate(0, end, { duration, delay, ease: 'easeInOut', onUpdate: draw });
+      await animate(0, 100, { duration, delay, ease: PEN_EASE, onUpdate: draw });
       show();
     },
     async erase(duration: number) {
-      await animate(end, 0, { duration, ease: 'easeInOut', onUpdate: draw });
+      await animate(100, 0, { duration, ease: 'easeInOut', onUpdate: draw });
     },
   };
 }

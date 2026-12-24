@@ -1,6 +1,6 @@
-![about](github/banner.png)
+![me](github/banner.png)
 
-A **single-page link-in-bio site** for [about.wiputdanai.com](https://about.wiputdanai.com), built with **Astro**, **Tailwind CSS** and **Motion**, and served from **Cloudflare Workers**.
+A **single-page link-in-bio site** for [me.wiputdanai.com](https://me.wiputdanai.com), built with **Astro**, **Tailwind CSS** and **Motion**, and served from **Cloudflare Workers**.
 
 The page knows where you came from: open it from LinkedIn and the links come first, open it from Instagram and the Instagram button steps aside. It speaks **English**, **Thai** and **Chinese**, and everything you read on it lives in two Markdown files.
 
@@ -12,7 +12,8 @@ The page knows where you came from: open it from LinkedIn and the links come fir
 - **Three languages**: picks the visitor's language, remembers their choice
 - **Signature animation**: written along its strokes, with a loader that writes and erases it on slow connections
 - **Save contact**: a generated vCard (`.vcf`) with phone, email and socials
-- **Share**: native share sheet, falling back to copying the link
+- **Share**: native share sheet, or the page's own (LINE, Facebook, X, WhatsApp, email, copy link) where the browser has none
+- **Link preview**: a banner, title and bio when the link is shared in chats and social apps
 - **Accessible**: keyboard friendly, screen reader labels, reduced-motion support, no-JS fallback
 - **Self-hosted fonts**: no Google Fonts or third-party CDNs
 
@@ -32,7 +33,9 @@ The page knows where you came from: open it from LinkedIn and the links come fir
 │   └── assets/               # photo, signature, icons, fonts
 ├── scripts/
 │   └── subset-zh-font.mjs    # trims the Chinese font on every build
-├── public/_headers
+├── public/
+│   ├── og.png                # link preview banner (1200×630)
+│   └── _headers
 └── wrangler.jsonc            # Cloudflare deploy and custom domain
 ```
 
@@ -43,7 +46,7 @@ The page knows where you came from: open it from LinkedIn and the links come fir
 No code changes needed. Edit and push, and the site rebuilds.
 
 - `me.md`: name, bio, phone, email, social and link URLs. An empty social link hides its button.
-- `src/site.md`: button labels in each language, and which section comes first for each source.
+- `src/site.md`: button labels in each language, share sheet options, and which section comes first for each source.
 
 ### Run Locally
 
@@ -80,4 +83,4 @@ The fonts are licensed under the [SIL Open Font License 1.1](https://openfontlic
 
 ## License
 
-The source code is released under the [MIT License](LICENSE). The photo, signature, banner and personal details are not covered by it and remain all rights reserved.
+The source code is released under the [MIT License](LICENSE). The photo, signature, banners and personal details are not covered by it and remain all rights reserved.

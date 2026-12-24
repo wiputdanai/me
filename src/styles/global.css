@@ -65,6 +65,8 @@
     /* Page column: fills phones (up to 480px); on tall, wide screens such as
        iPad or an unfolded iPhone Duo it widens with the height, up to 600px. */
     --col: max(480px, min(600px, 55svh));
+    /* Extra strip of hero photo for behind the iPhone status bar (bleed.ts) */
+    --bleed: 0px;
   }
 
   html {
@@ -112,19 +114,21 @@ html[data-lang='zh'] [data-l='zh'] {
   display: inline;
 }
 
-/* ---------- Header: small signature and backdrop appear past the hero ---------- */
-#site-header {
-  transition: background-color 250ms ease;
+/* iOS only: tall enough for every Dynamic Island and notch */
+@supports (-webkit-touch-callout: none) {
+  :root {
+    --bleed: 62px;
+  }
 }
+
+/* ---------- Header: small signature and backdrop appear past the hero ---------- */
+#header-backdrop,
 #header-signature {
   opacity: 0;
   visibility: hidden;
   transition:
     opacity 250ms ease,
     visibility 0s linear 250ms;
-}
-html.show-header #site-header {
-  background-color: var(--color-ink);
 }
 #language-button {
   transition:
@@ -135,6 +139,7 @@ html.show-header #language-button {
   background-color: var(--color-button);
   color: var(--color-ink);
 }
+html.show-header #header-backdrop,
 html.show-header #header-signature {
   opacity: 1;
   visibility: visible;
@@ -151,10 +156,14 @@ html.show-header #header-signature {
 }
 
 /* ---------- Animation start states (only while html.anim is set) ---------- */
-/* Signature: mask strokes start undrawn; animate.ts writes them in order */
-/* Signatures (hero and loader): hidden until animate.ts gives each trace its turn */
-html.anim .sig-trace {
-  opacity: 0;
+/* Signatures (hero and loader): blank until animate.ts moves the pen */
+html.anim .sig-pen {
+  stroke-dashoffset: 101;
+}
+/* The pen mask only applies while animating; otherwise show the plain artwork */
+html:not(.anim) .sig-ink,
+.sig-ink.is-written {
+  mask: none;
 }
 
 /* ---------- Loader: shown from first paint until assets have loaded ---------- */
@@ -172,7 +181,7 @@ html.anim [data-section] > * {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #site-header,
+  #header-backdrop,
   #header-signature,
   #language-button,
   #toast {
@@ -180,6 +189,18 @@ html.anim [data-section] > * {
   }
 }
 
+
+/* ---------- Protection: no selecting, long-press menus or saving images ---------- */
+html {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+/* Presses land on the button or section behind the image, never on the image */
+img {
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
 
 /* ---------- Accessibility ---------- */
 /* Visible keyboard focus everywhere: light ring on the red page */

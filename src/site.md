@@ -8,7 +8,7 @@ languages:
   zh: 中文
 
 # Browser tab title. A language left out falls back to English.
-title: { en: About Wiputdanai }
+title: { en: "Wiputdanai's Me" }
 
 ui:
   swipe: { en: Swipe, th: เลื่อนลง, zh: 上滑 }

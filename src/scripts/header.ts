@@ -7,6 +7,10 @@ export function initHeader(): void {
   const signature = document.getElementById('hero-signature');
   if (!header || !signature) return;
   const html = document.documentElement;
+  // Android and older iOS colour the status bar from theme-color: match the header
+  const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  const pageColor = themeColor?.content ?? '';
+  const headerColor = getComputedStyle(html).getPropertyValue('--color-ink').trim();
   let observer: IntersectionObserver | undefined;
 
   const watch = () => {
@@ -18,6 +22,7 @@ export function initHeader(): void {
       ([entry]) => {
         const hit = entry.intersectionRatio < 1 && entry.boundingClientRect.top < headerBottom;
         html.classList.toggle('show-header', hit);
+        if (themeColor) themeColor.content = hit ? headerColor : pageColor;
       },
       { rootMargin: `-${Math.round(headerBottom)}px 0px 0px 0px`, threshold: [0, 1] },
     );
